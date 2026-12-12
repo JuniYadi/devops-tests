@@ -1,0 +1,22 @@
+name: devops-tests
+
+services:
+  toolbox:
+    build:
+      context: .
+      dockerfile: toolbox/Dockerfile
+    environment:
+      TOOLBOX_CONTAINER: "1"
+      KUBECONFIG: /state/kubeconfig
+      INGRESS_HTTP_PORT: "${INGRESS_HTTP_PORT:-8080}"
+      INGRESS_HTTPS_PORT: "${INGRESS_HTTPS_PORT:-8443}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./scripts:/workspace/scripts:ro
+      - ./troubleshoot:/workspace/troubleshoot:ro
+      - ./iac:/workspace/iac:ro
+      - bootstrap-state:/state
+    command: ["sh", "-c", "/workspace/scripts/10-bootstrap.sh || echo 'Bootstrap failed; fix the cause and retry with ./scripts/run-all.sh.' >&2; exec sleep infinity"]
+
+volumes:
+  bootstrap-state:

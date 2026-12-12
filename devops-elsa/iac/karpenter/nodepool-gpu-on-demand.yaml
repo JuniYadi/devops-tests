@@ -1,0 +1,50 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: gpu-inference-on-demand
+spec:
+  # Higher weight is tried first; the lower-weight pool is the fallback when this one
+  # cannot launch (no capacity or limits reached).
+  weight: 10
+  template:
+    metadata:
+      labels:
+        workload: gpu-inference
+    spec:
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: gpu-inference
+      taints:
+        - key: nvidia.com/gpu
+          value: "true"
+          effect: NoSchedule
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: karpenter.k8s.aws/instance-family
+          operator: In
+          values: ["g5", "g6", "g6e"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: kubernetes.io/os
+          operator: In
+          values: ["linux"]
+      # Recycle nodes periodically (AMI/security patches); pods get time to drain.
+      expireAfter: 336h
+      terminationGracePeriod: 30m
+  disruption:
+    # Never consolidate nodes that still run inference pods; only reclaim empty GPU nodes.
+    consolidationPolicy: WhenEmpty
+    consolidateAfter: 10m
+    budgets:
+      - nodes: "1"
+      # Block voluntary drift/empty disruption during business hours (UTC, Mon-Fri).
+      - nodes: "0"
+        schedule: "0 1 * * mon-fri"
+        duration: 10h
+  limits:
+    cpu: "128"
+    nvidia.com/gpu: "8"

@@ -1,0 +1,32 @@
+# Placeholders to replace before apply:
+#   <CLUSTER_NAME>          EKS cluster name (subnets/SGs must carry tag karpenter.sh/discovery=<CLUSTER_NAME>)
+#   <KARPENTER_NODE_ROLE>   IAM role name for nodes (not ARN), e.g. KarpenterNodeRole-<CLUSTER_NAME>
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: gpu-inference
+spec:
+  # `alias` resolves the EKS-optimized AL2023 AMI; for GPU instance types Karpenter
+  # picks the NVIDIA variant automatically. Pin a version (e.g. al2023@v20250101) in prod.
+  amiSelectorTerms:
+    - alias: al2023@latest
+  role: "<KARPENTER_NODE_ROLE>"
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "<CLUSTER_NAME>"
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "<CLUSTER_NAME>"
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 200Gi # model weights and container images
+        volumeType: gp3
+        encrypted: true
+        deleteOnTermination: true
+  metadataOptions:
+    httpEndpoint: enabled
+    httpTokens: required
+    httpPutResponseHopLimit: 1
+  tags:
+    workload: gpu-inference
