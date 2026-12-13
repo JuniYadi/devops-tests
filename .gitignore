@@ -1,0 +1,27 @@
+# Assignment planning notes are intentionally excluded from submission.
+TASKS.md
+
+# Local application/container output
+/build/
+dist/
+coverage/
+*.log
+
+# Local environment files and credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Tool caches
+.cache/
+.node_modules/
+node_modules/
+.bun/
+.terraform/
+
+# Terraform state and local overrides (keep dependency lockfiles)
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json

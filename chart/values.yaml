@@ -1,0 +1,14 @@
+image: ""
+ingress:
+  className: traefik
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+spot:
+  minReplicas: 3
+  maxReplicas: 8
+  targetCPUUtilizationPercentage: 70
